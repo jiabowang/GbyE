@@ -8,17 +8,6 @@
 
 ---
 
-## 简介（中文）
-
-**GbyE** 是一款面向 **基因与环境互作（G×E）** 以及 **多性状模型** 的全基因组关联分析（GWAS）软件。其核心特点：
-
-1. 同时考虑**个体间的亲缘相关**与**环境/性状间的相关**；
-2. 计算高效——例如，在一台 12 核 Mac Pro 上，处理「100 万个体 × 100 万标记 × 5 个环境」的数据仅需约 10 小时。
-
-当前版本 **1.1** 基于 BLINK 1.5 的输入/输出逻辑做了升级，同时保留 GbyE 原有的 G×E 核心统计语义，并内置纯 CPU（无需 OpenCL）的 Linux 编译路径。
-
----
-
 ## Key features
 
 - **G×E interaction GWAS** and **multiple-trait GWAS** in one tool.
@@ -35,7 +24,8 @@
 .
 ├── README.md                   # This file
 ├── bin/
-│   └── gbye.1.1.mac            # Prebuilt macOS (arm64) executable
+│   ├── gbye.1.1.mac            # Prebuilt macOS (arm64) executable
+│   └── gbye.1.1.linux          # Prebuilt Linux (x86-64) executable
 ├── src/
 │   ├── main.c                  # Core implementation (Mac/Linux shared)
 │   ├── gbye.1.1.mac.c          # macOS build entry (includes main.c)
@@ -46,8 +36,8 @@
 │   ├── GbyE_Simulation2.R      # Simulate correlated multi-environment phenotypes
 │   ├── ind_G_E_Simulation.R    # Individual-level G×E simulation
 │   └── Manhattan_g&e.R         # Manhattan / QQ plotting
-├── demo_data/                  # Example dataset (gemtData.*)
-└── user_manual/                # Legacy user manual (docx / pdf)
+├── demo_data/                  # Example dataset (mygemtData.*)
+└── user_manual/                # User manual (docx / pdf)
 ```
 
 ---
@@ -64,7 +54,7 @@ gcc -O2 -o gbye.1.1.mac src/gbye.1.1.mac.c -lm -framework OpenCL
 
 ### Linux (CPU, no OpenCL required)
 
-The Linux source is a self-contained single file (`src/gbye.1.1.linux.c`) that disables OpenCL and enables the Linux platform branch. Build with:
+A prebuilt **x86-64** executable is provided at `bin/gbye.1.1.linux`. To rebuild it from the self-contained single-file source (`src/gbye.1.1.linux.c`, which disables OpenCL and enables the Linux platform branch):
 
 ```bash
 bash build/build_gbye.1.1.linux.sh     # produces bin/gbye.1.1.linux
@@ -104,13 +94,13 @@ Select the input format with one of: `--numeric`, `--plink`, `--hapmap`, `--vcf`
 
 ```bash
 # G×E GWAS with two environments, using numeric input
-./gbye.1.1.mac --file demo_data/gemtData --numeric --interaction 2 --gwas --cycle_size 200 --max_loop 10
+./bin/gbye.1.1.mac --file demo_data/mygemtData --numeric --interaction 2 --gwas --cycle_size 200 --max_loop 10
 
 # GWAS with PLINK input
-./gbye.1.1.mac --file demo_data/gemtData --plink --gwas --cycle_size 200 --max_loop 10
+./bin/gbye.1.1.mac --file demo_data/mygemtData --plink --gwas --cycle_size 200 --max_loop 10
 
-# Linux (after building)
-./bin/gbye.1.1.linux --file demo_data/gemtData --numeric --interaction 2 --gwas --cycle_size 200 --max_loop 10
+# Linux
+./bin/gbye.1.1.linux --file demo_data/mygemtData --numeric --interaction 2 --gwas --cycle_size 200 --max_loop 10
 ```
 
 ---
