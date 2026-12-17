@@ -18,30 +18,6 @@
 
 ---
 
-## Repository layout
-
-```
-.
-├── README.md                   # This file
-├── bin/
-│   ├── gbye.1.1.mac            # Prebuilt macOS (arm64) executable
-│   └── gbye.1.1.linux          # Prebuilt Linux (x86-64) executable
-├── src/
-│   ├── main.c                  # Core implementation (Mac/Linux shared)
-│   ├── gbye.1.1.mac.c          # macOS build entry (includes main.c)
-│   └── gbye.1.1.linux.c        # Self-contained Linux CPU single-file source
-├── build/
-│   └── build_gbye.1.1.linux.sh # One-command Linux build script
-├── R_code/
-│   ├── GbyE_Simulation2.R      # Simulate correlated multi-environment phenotypes
-│   ├── ind_G_E_Simulation.R    # Individual-level G×E simulation
-│   └── Manhattan_g&e.R         # Manhattan / QQ plotting
-├── demo_data/                  # Example dataset (mygemtData.*)
-└── user_manual/                # User manual (docx / pdf)
-```
-
----
-
 ## Installation / build
 
 ### macOS
