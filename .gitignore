@@ -1,0 +1,10 @@
+# macOS
+.DS_Store
+
+# GbyE runtime intermediate files
+*.pre
+*.pos
+*.val
+
+# Build output
+*.o
