@@ -17,6 +17,13 @@
 #define GBYE_VERSION "1.1"
 #define STRING_LEN 1024
 #define LONG_STRING_LEN (STRING_LEN*1024)
+/* Upper bound on the number of candidate QTNs kept for LD removal in one
+ * model-selection step. It prevents integer overflow and infeasible memory /
+ * time when the first-iteration p-values are inflated on very large GxE data
+ * (e.g. millions of markers below the Bonferroni threshold). Under a correct
+ * null, only a handful of markers pass the threshold, so this cap does not
+ * affect normal analyses. */
+#define MAX_CANDIDATE 1000000
 #ifndef GBYE_NO_OPENCL
 #define CL_USE_DEPRECATED_OPENCL_1_2_APIS
 #ifdef __APPLE__
@@ -893,7 +900,8 @@ int remove_LD(int *w_position, int *xx, double *sumx, unsigned long long int *w1
      NOTE: top_min_pvalue should including unit vector as first element;*/
     
     double *r = (double*)calloc(length_w, sizeof(double));
-    int i=0, j=0, k=0, temp1=0, temp2=0, xy=0;
+    int i=0, j=0, k=0, xy=0;
+    long long temp1=0, temp2=0;
     double cutoff=0.9;
     printf("\nLD_cutoff is %lf\n",cutoff);
     
@@ -903,10 +911,10 @@ int remove_LD(int *w_position, int *xx, double *sumx, unsigned long long int *w1
     
     i=1;//start comparsion from 2th element
     while (i<(limit-1)){
-        temp1 = w_position[i]*n_row;
+        temp1 = (long long)w_position[i]*n_row;
         k=i+1;
         for (j=i+1; j<length_w; j++) {
-            temp2 = w_position[j]*n_row;
+            temp2 = (long long)w_position[j]*n_row;
             xy=0;
             get_xw(&w1[temp1], &w0[temp1], &w1[temp2], &w0[temp2], n_row, 1, &xy);
             r[j] = pearson(row, sumx[w_position[i]], sumx[w_position[j]], xx[w_position[i]], xx[w_position[j]], xy);
@@ -1058,7 +1066,8 @@ int modelSelection_new(FILE *fp_xy, FILE *fp_xx, FILE *fp_sumx, FILE *fp_a1, FIL
     /*length_bin_min should include the number of unit vector!!*/
     /*bin_min don't include unit vector*/
     int i=0, j=0, k=0, indicator = -1, length_bin_min_removed=0, q0=0, n_row=0;
-    int length_bin_min=0, temp1=0, temp2=0, temp3=0, temp4=0, temp5=0, length_setp=10;
+    int length_bin_min=0, temp3=0, temp4=0, temp5=0, length_setp=10;
+    long long temp1=0, temp2=0;
     if ((row/64 * 64) != row) {
         n_row = (row/64) + 1;
     }
@@ -1085,20 +1094,23 @@ int modelSelection_new(FILE *fp_xy, FILE *fp_xx, FILE *fp_sumx, FILE *fp_a1, FIL
     if (length_bin_min > 0) {
         quick_sort(&top_pvalue[1], w_position, 0, length_bin_min-1);
     }
+    if (length_bin_min > MAX_CANDIDATE) {
+        length_bin_min = MAX_CANDIDATE;
+    }
     q0=length_bin_min+1;
     for (i = 0; i < (q0-1); i++) {
         bin_min_temp[i]=bin_min[w_position[i+1]];
     }
     
-    unsigned long long int *w1 = (unsigned long long int*)calloc(q0*n_row, sizeof(unsigned long long int));
-    unsigned long long int *w0 = (unsigned long long int*)calloc(q0*n_row, sizeof(unsigned long long int));
+    unsigned long long int *w1 = (unsigned long long int*)calloc((size_t)q0*(size_t)n_row, sizeof(unsigned long long int));
+    unsigned long long int *w0 = (unsigned long long int*)calloc((size_t)q0*(size_t)n_row, sizeof(unsigned long long int));
     for (i = 0; i < n_row; i++) {
         w1[i] = 0;
         w0[i] = 0xFFFFFFFFFFFFFFFF;
     }
     for (i = 0; i < (q0-1); i++) {
-        temp1 = bin_min_temp[i]*n_row;
-        temp2 = (i+1)*n_row;
+        temp1 = (long long)bin_min_temp[i]*n_row;
+        temp2 = (long long)(i+1)*n_row;
         fseek(fp_a1, temp1*sizeof(unsigned long long int), SEEK_SET);
         fseek(fp_a0, temp1*sizeof(unsigned long long int), SEEK_SET);
         fread(&w1[temp2], sizeof(unsigned long long int), n_row, fp_a1);
@@ -1989,8 +2001,8 @@ int gwas_biogpu(char *input, int m, int max_loop, int *bin_selection_storage, in
     ////////////////////
     int length_bin_min = 0;
     int *bin_min_save = (int*)calloc(n_marker, sizeof(int));
-    unsigned long long int *w1 = (unsigned long long int*)calloc((bin_selection+1)*n_row, sizeof(unsigned long long int));
-    unsigned long long int *w0 = (unsigned long long int*)calloc((bin_selection+1)*n_row, sizeof(unsigned long long int));
+    unsigned long long int *w1 = (unsigned long long int*)calloc((size_t)(q0+1)*n_row, sizeof(unsigned long long int));
+    unsigned long long int *w0 = (unsigned long long int*)calloc((size_t)(q0+1)*n_row, sizeof(unsigned long long int));
     double *w_2th = (double*)calloc(q0*row+1, sizeof(double));
     double bon=0.01/n_marker;
     
@@ -3026,8 +3038,8 @@ int gwas_gpu(char *input, int m, int max_loop, int *bin_selection_storage, int l
     ////////////////////
     int length_bin_min = 0;
     int *bin_min_save = (int*)calloc(n_marker, sizeof(int));
-    unsigned long long int *w1 = (unsigned long long int*)calloc((bin_selection+1)*n_row, sizeof(unsigned long long int));
-    unsigned long long int *w0 = (unsigned long long int*)calloc((bin_selection+1)*n_row, sizeof(unsigned long long int));
+    unsigned long long int *w1 = (unsigned long long int*)calloc((size_t)(q0+1)*n_row, sizeof(unsigned long long int));
+    unsigned long long int *w0 = (unsigned long long int*)calloc((size_t)(q0+1)*n_row, sizeof(unsigned long long int));
     double *w_2th = (double*)calloc(q0*row+1, sizeof(double));
     double bon=0.01/n_marker;
     
